@@ -1,37 +1,16 @@
-import { useEffect, useState } from 'react';
+import useAdminData, { hasMovie } from './useAdminData';
 import Loading from '../../components/Loading';
 import Title from '../../components/admin/Title';
 import { dateFormat } from '../../lib/dateFormat';
-import { useAppContext } from '../../context/AppContext';
 
 const ListBookings = () => {
-  const currency = import.meta.env.VITE_CURRENCY;
-  const { axios, getToken, user } = useAppContext();
+  const currency = import.meta.env.VITE_CURRENCY || '$';
+  const { loading, error, value } = useAdminData('all-bookings', 'bookings');
+  if (loading) return <Loading />;
+  if (error) return <p role="alert">Unable to load bookings. Please try again.</p>;
 
-  const [bookings, setBookings] = useState([]);
-
-  const [loading, setLoading] = useState(true);
-
-  const getAllBookings = async () => {
-    try {
-      const { data } = await axios.get('/api/admin/all-bookings', {
-        headers: { Authorization: `Bearer ${await getToken()}` },
-      });
-
-      setBookings(data.bookings);
-    } catch (error) {
-      console.error(error);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    if (user) {
-      getAllBookings();
-    }
-  }, [user]);
-
-  return !loading ? (
+  const bookings = value.filter((item) => hasMovie(item?.show));
+  return (
     <>
       <Title text1="List" text2="Bookings" />
 
@@ -48,18 +27,19 @@ const ListBookings = () => {
               </tr>
             </thead>
             <tbody className="text-sm">
-              {bookings?.map((item, index) => (
+              {!bookings.length && (
+                <tr><td className="p-4" colSpan={5}>No bookings to display.</td></tr>
+              )}
+              {bookings.map((item, index) => (
                 <tr
                   key={index}
                   className="border-t border-primary/15 bg-primary/5 even:bg-primary/10"
                 >
-                  <td className="min-w-45 p-3 pl-5 font-medium">{item.user?.name}</td>
+                  <td className="min-w-45 p-3 pl-5 font-medium">{item.user?.name || 'Unknown user'}</td>
                   <td className="p-3">{item.show.movie.title}</td>
                   <td className="p-3 text-zinc-300">{dateFormat(item.show.showDateTime)}</td>
                   <td className="p-3 text-zinc-300">
-                    {Object.keys(item.bookedSeats)
-                      .map((seat) => item.bookedSeats[seat])
-                      .join(', ')}
+                    {Array.isArray(item.bookedSeats) ? item.bookedSeats.join(', ') : '—'}
                   </td>
                   <td className="p-3 font-medium">
                     {currency} {item.amount}
@@ -71,8 +51,6 @@ const ListBookings = () => {
         </div>
       </div>
     </>
-  ) : (
-    <Loading />
   );
 };
 export default ListBookings;

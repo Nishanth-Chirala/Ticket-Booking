@@ -1,6 +1,8 @@
 import Booking from '../models/Booking.js';
 import Show from '../models/Show.js';
 
+const hasMovie = (show) => Boolean(show?.movie?.title);
+
 export const isAdmin = async (req, res) => {
   res.json({ success: true, isAdmin: true });
 };
@@ -23,7 +25,7 @@ export const getDashBoardData = async (req, res) => {
     const dashBoardData = {
       totalBookings: bookings.length,
       totalRevenue: bookings.reduce((acc, booking) => acc + booking.amount, 0),
-      activeShows,
+      activeShows: activeShows.filter(hasMovie),
       totalUser,
     };
 
@@ -45,7 +47,7 @@ export const getAllShows = async (req, res) => {
       .populate('movie')
       .sort({ showDateTime: 1 });
 
-    res.json({ success: true, shows });
+    res.json({ success: true, shows: shows.filter(hasMovie) });
   } catch (error) {
     console.error(error);
     res.json({ success: false, message: error.message });
@@ -67,7 +69,7 @@ export const getAllBookings = async (req, res) => {
       })
       .sort({ createdAt: -1 });
 
-    res.json({ success: true, bookings });
+    res.json({ success: true, bookings: bookings.filter((item) => hasMovie(item?.show)) });
   } catch (error) {
     console.error(error);
     res.json({ success: false, message: error.message });

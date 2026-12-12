@@ -5,27 +5,21 @@ import {
   StarIcon,
   UsersIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import useAdminData, { hasMovie } from './useAdminData';
 import Loading from '../../components/Loading';
 import Title from '../../components/admin/Title';
 import BlurCircle from '../../components/BlurCircle';
 import { dateFormat } from '../../lib/dateFormat';
 import { useAppContext } from '../../context/AppContext';
-import toast from 'react-hot-toast';
 
 const Dashboard = () => {
-  const currency = import.meta.env.VITE_CURRENCY;
-  const { axios, getToken, user, image_base_url } = useAppContext();
+  const currency = import.meta.env.VITE_CURRENCY || '$';
+  const { loading, error, value } = useAdminData('dashboard', 'dashBoardData');
+  const { image_base_url } = useAppContext();
+  if (loading) return <Loading />;
+  if (error) return <p role="alert">Unable to load dashboard. Please try again.</p>;
 
-  const [dashBoardData, SetDashBoardData] = useState({
-    totalBookings: 0,
-    totalRevenue: 0,
-    activeShows: [],
-    totalUser: 0,
-  });
-
-  const [loading, setLoading] = useState(true);
-
+  const dashBoardData = { ...value, activeShows: value.activeShows.filter(hasMovie) };
   const dashBoardCards = [
     {
       title: 'Total Bookings',
@@ -34,7 +28,7 @@ const Dashboard = () => {
     },
     {
       title: 'Total Revenue',
-      value: currency + dashBoardData.totalRevenue || '0',
+      value: currency + (dashBoardData.totalRevenue ?? 0),
       icon: CircleDollarSignIcon,
     },
     {
@@ -49,30 +43,7 @@ const Dashboard = () => {
     },
   ];
 
-  const fetchDashBoardData = async () => {
-    try {
-      const { data } = await axios.get('/api/admin/dashboard', {
-        headers: { Authorization: `Bearer ${await getToken()}` },
-      });
-
-      if (data.success) {
-        SetDashBoardData(data.dashBoardData);
-        setLoading(false);
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error('Error Fetching DashBoard Data: ', error);
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      fetchDashBoardData();
-    }
-  }, [user]);
-
-  return !loading ? (
+  return (
     <>
       <Title text1="Admin" text2="Dashboard" />
 
@@ -99,6 +70,7 @@ const Dashboard = () => {
       <p className="mt-12 text-lg font-semibold">Active Shows</p>
       <div className="relative mt-5 flex max-w-5xl flex-wrap gap-5">
         <BlurCircle top="100px" left="-10%" />
+        {!dashBoardData.activeShows.length && <p>No active shows.</p>}
         {dashBoardData.activeShows.map((show) => (
           <div
             key={show._id}
@@ -121,7 +93,7 @@ const Dashboard = () => {
               </p>
               <p className="flex items-center gap-1 text-sm text-zinc-400">
                 <StarIcon className="size-4 fill-primary text-primary" />
-                {show.movie.vote_average.toFixed(1)}
+                {Number.isFinite(show.movie.vote_average) ? show.movie.vote_average.toFixed(1) : '—'}
               </p>
             </div>
 
@@ -132,8 +104,6 @@ const Dashboard = () => {
         ))}
       </div>
     </>
-  ) : (
-    <Loading />
   );
 };
 

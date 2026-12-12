@@ -1,38 +1,16 @@
-import { useEffect, useState } from 'react';
+import useAdminData, { hasMovie } from './useAdminData';
 import Loading from '../../components/Loading';
 import Title from '../../components/admin/Title';
 import { dateFormat } from '../../lib/dateFormat';
-import { useAppContext } from '../../context/AppContext';
 
 const ListShows = () => {
-  const currency = import.meta.env.VITE_CURRENCY;
-  const { axios, getToken, user } = useAppContext();
+  const currency = import.meta.env.VITE_CURRENCY || '$';
+  const { loading, error, value } = useAdminData('all-shows', 'shows');
+  if (loading) return <Loading />;
+  if (error) return <p role="alert">Unable to load shows. Please try again.</p>;
 
-  const [shows, setShows] = useState([]);
-
-  const [loading, setLoading] = useState(true);
-
-  const getAllShows = async () => {
-    try {
-      const { data } = await axios.get('/api/admin/all-shows', {
-        headers: { Authorization: `Bearer ${await getToken()}` },
-      });
-
-      setShows(data.shows);
-
-      setLoading(false);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      getAllShows();
-    }
-  }, [user]);
-
-  return !loading ? (
+  const shows = value.filter(hasMovie);
+  return (
     <>
       <Title text1="List" text2="Shows" />
 
@@ -48,7 +26,10 @@ const ListShows = () => {
               </tr>
             </thead>
             <tbody className="text-sm">
-              {shows?.map((show, index) => (
+              {!shows.length && (
+                <tr><td className="p-4" colSpan={4}>No shows to display.</td></tr>
+              )}
+              {shows.map((show, index) => (
                 <tr
                   key={index}
                   className="border-t border-primary/15 bg-primary/5 even:bg-primary/10"
@@ -56,11 +37,11 @@ const ListShows = () => {
                   <td className="min-w-45 p-3 pl-5 font-medium">{show.movie.title}</td>
                   <td className="p-3 text-zinc-300">{dateFormat(show.showDateTime)}</td>
                   <td className="p-3 text-zinc-300">
-                    {Object.keys(show.occupiedSeats).length}
+                    {Object.keys(show.occupiedSeats ?? {}).length}
                   </td>
                   <td className="p-3 font-medium">
                     {currency}
-                    {Object.keys(show.occupiedSeats).length * show.showPrice}
+                    {Object.keys(show.occupiedSeats ?? {}).length * (show.showPrice ?? 0)}
                   </td>
                 </tr>
               ))}
@@ -69,8 +50,6 @@ const ListShows = () => {
         </div>
       </div>
     </>
-  ) : (
-    <Loading />
   );
 };
 export default ListShows;
