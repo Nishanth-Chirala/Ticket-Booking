@@ -1,7 +1,8 @@
+import TheatreRequests from './pages/admin/TheatreRequests';
 import TheatreManager from './pages/admin/TheatreManager';
 import Theatres from './pages/Theatres';
 import { useAppContext } from './context/AppContext';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import Home from './pages/Home';
 import Movies from './pages/Movies';
@@ -25,7 +26,7 @@ import ListBookings from './pages/admin/ListBookings';
 import AdminRequests from './pages/admin/AdminRequests';
 
 const App = () => {
-  const { city } = useAppContext();
+  const { city, isOwner } = useAppContext();
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
@@ -79,6 +80,10 @@ const App = () => {
           <Route path="add-shows" element={<AddShows />} />
           <Route path="list-shows" element={<ListShows />} />
           <Route path="list-bookings" element={<ListBookings />} />
+          <Route
+            path="theatre-requests"
+            element={isOwner ? <TheatreRequests /> : <Navigate to="/admin" replace />}
+          />
           <Route path="requests" element={<AdminRequests />} />
         </Route>
       </Routes>

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '../../context/AppContext';
@@ -8,7 +9,7 @@ const button =
 export default function TheatreManager() {
   const { axios, token, isOwner } = useAppContext();
   const [mine, setMine] = useState([]);
-  const [pending, setPending] = useState([]);
+
   const [busy, setBusy] = useState(false);
   const api = useCallback(
     async (path, method = 'get', data) => {
@@ -26,11 +27,10 @@ export default function TheatreManager() {
   const load = useCallback(async () => {
     try {
       setMine(await api('/mine'));
-      if (isOwner) setPending(await api('/requests'));
     } catch (e) {
       toast.error(e.message);
     }
-  }, [api, isOwner]);
+  }, [api]);
   useEffect(() => {
     load();
   }, [load]);
@@ -47,7 +47,7 @@ export default function TheatreManager() {
       setBusy(false);
     }
   }
-  const card = (t, review = false) => (
+  const card = (t) => (
     <article key={t._id} className="my-3 rounded-2xl border border-white/10 bg-white/5 p-5">
       <div className="flex flex-wrap justify-between gap-2">
         <h3 className="font-semibold">
@@ -65,52 +65,34 @@ export default function TheatreManager() {
           </a>
         )}
       </p>
-      {review ? (
-        <>
-          <p className="mb-3 text-sm">
-            {t.createdBy?.name} · {t.createdBy?.email}
-          </p>
-          {['approved', 'rejected'].map((status, i) => (
+      {t.status === 'approved' && (
+        <div className="flex items-center gap-4 flex-wrap text-sm">
+          <span>{t.screenCount} screens</span>
+          {t.isActive && (
             <button
-              className={button + ' mr-2'}
-              key={status}
               disabled={busy}
-              onClick={() => save('/' + t._id + '/review', 'patch', { status })}
+              className={button}
+              onClick={() => save('/' + t._id + '/screens', 'post')}
             >
-              {i ? 'Reject' : 'Approve'}
+              + Add Screen {t.screenCount + 1}
             </button>
-          ))}
-        </>
-      ) : (
-        t.status === 'approved' && (
-          <div className="flex items-center gap-4 flex-wrap text-sm">
-            <span>{t.screenCount} screens</span>
-            {t.isActive && (
-              <button
-                disabled={busy}
-                className={button}
-                onClick={() => save('/' + t._id + '/screens', 'post')}
-              >
-                + Add Screen {t.screenCount + 1}
-              </button>
-            )}
-            <button
-              disabled={busy}
-              className="underline"
-              onClick={() => {
-                if (
-                  !t.isActive ||
-                  window.confirm(
-                    'Hide this theatre and stop new bookings? Existing tickets remain valid.',
-                  )
+          )}
+          <button
+            disabled={busy}
+            className="underline"
+            onClick={() => {
+              if (
+                !t.isActive ||
+                window.confirm(
+                  'Hide this theatre and stop new bookings? Existing tickets remain valid.',
                 )
-                  save('/' + t._id + '/active', 'patch', { isActive: !t.isActive });
-              }}
-            >
-              {t.isActive ? 'Deactivate' : 'Reactivate'}
-            </button>
-          </div>
-        )
+              )
+                save('/' + t._id + '/active', 'patch', { isActive: !t.isActive });
+            }}
+          >
+            {t.isActive ? 'Deactivate' : 'Reactivate'}
+          </button>
+        </div>
       )}
     </article>
   );
@@ -118,10 +100,12 @@ export default function TheatreManager() {
     <section className="max-w-4xl">
       <Title text1="Manage" text2="Theatres" />
       {isOwner && (
-        <>
-          <h2 className="mt-7 font-semibold">Pending requests ({pending.length})</h2>
-          {pending.map((t) => card(t, true))}
-        </>
+        <Link
+          className="mt-5 inline-block text-sm text-primary underline"
+          to="/admin/theatre-requests"
+        >
+          Review theatre requests →
+        </Link>
       )}
       <form
         className="my-7 grid gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:grid-cols-2"
@@ -158,7 +142,7 @@ export default function TheatreManager() {
         </button>
       </form>
       <h2 className="font-semibold">My theatres ({mine.length})</h2>
-      {mine.map((t) => card(t))}
+      {mine.map(card)}
     </section>
   );
 }

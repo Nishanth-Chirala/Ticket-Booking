@@ -5,6 +5,7 @@ import {
   ListIcon,
   PlusSquareIcon,
   ShieldCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 import { assets } from '../../assets/assets';
 import { NavLink } from 'react-router-dom';
@@ -28,6 +29,11 @@ const AdminSideBar = () => {
 
   if (isOwner) {
     adminNavLinks.push({
+      name: 'Theatre Requests',
+      path: '/admin/theatre-requests',
+      icon: ClipboardCheck,
+    });
+    adminNavLinks.push({
       name: 'Admin Requests',
       path: '/admin/requests',
       icon: ShieldCheck,
@@ -35,7 +41,7 @@ const AdminSideBar = () => {
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] w-full max-w-13 flex-col items-center border-r border-white/10 bg-surface pt-8 text-sm md:max-w-60">
+    <div className="flex h-[calc(100vh-64px)] w-full overflow-y-auto max-w-13 flex-col items-center border-r border-white/10 bg-surface pt-8 text-sm md:max-w-60">
       <img
         src={user?.image || assets.profile}
         alt="Admin"
@@ -51,6 +57,8 @@ const AdminSideBar = () => {
         {adminNavLinks.map((link, index) => (
           <NavLink
             key={index}
+            aria-label={link.name}
+            title={link.name}
             to={link.path}
             end
             className={({ isActive }) =>

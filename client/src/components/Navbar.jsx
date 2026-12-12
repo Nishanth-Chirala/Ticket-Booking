@@ -40,7 +40,7 @@ const Navbar = () => {
     <header className="fixed top-0 left-0 z-50 w-full">
       <div className="mx-auto flex w-full items-center justify-between px-3 py-4 md:px-5 xl:px-24">
         <Link to="/" className="max-md:flex-1" onClick={closeMenu}>
-          <img src={assets.logo} className="h-auto w-24 md:w-28 xl:w-36" alt="QuickShow" />
+          <img src={assets.logo} className="h-auto w-21 min-[375px]:w-24 md:w-28 xl:w-36" alt="QuickShow" />
         </Link>
 
         <nav
@@ -80,7 +80,7 @@ const Navbar = () => {
               setCity(e.target.value);
               closeMenu();
             }}
-            className="max-w-20 rounded-full border border-white/20 bg-zinc-950 px-2 py-2 text-xs md:max-w-36 md:text-sm"
+            className="max-w-24 min-[375px]:max-w-28 rounded-full border border-white/20 bg-zinc-950 px-2 py-2 text-xs md:max-w-36 md:text-sm"
           >
             <option value="">All cities</option>
             {[...new Set(['Hyderabad', ...cities, city])].filter(Boolean).map((c) => (
@@ -90,7 +90,7 @@ const Navbar = () => {
           {!user ? (
             <Link
               to="/login"
-              className="cursor-pointer rounded-full bg-primary px-5 py-2 text-sm font-semibold transition hover:bg-primary-dull sm:px-6"
+              className="cursor-pointer rounded-full bg-primary px-3 py-2 text-sm font-semibold transition hover:bg-primary-dull sm:px-6"
             >
               Login
             </Link>

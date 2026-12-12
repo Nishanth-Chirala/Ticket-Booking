@@ -13,7 +13,11 @@ const HeroSection = () => {
   const movie = featuredMovies[activeIndex] || null;
 
   useEffect(() => {
-    if (featuredMovies.length <= 1) return;
+    if (
+      featuredMovies.length <= 1 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
 
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % featuredMovies.length);
@@ -40,26 +44,31 @@ const HeroSection = () => {
       .map((genre) => genre.name || genre)
       .join(' · ') || 'Now Showing';
 
-  const year = movie?.release_date
-    ? movie.release_date.slice(0, 4)
-    : null;
+  const year = movie?.release_date ? movie.release_date.slice(0, 4) : null;
 
   return (
-    <section className="relative flex min-h-screen flex-col items-start justify-center overflow-hidden px-6 md:px-16 lg:px-36">
-      <div
-        key={bannerUrl}
-        className="absolute inset-0 bg-cover bg-center transition-opacity duration-700"
-        style={{ backgroundImage: `url('${bannerUrl}')` }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-black/25" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-black/40" />
-
-      <div className="relative z-10 flex max-w-2xl flex-col items-start gap-5 pt-24 md:gap-6">
+    <section className="relative flex flex-col items-start overflow-hidden px-5 pb-6 pt-16 md:min-h-screen md:justify-center md:px-16 md:pt-0 lg:px-36">
+      <div className="relative -mx-5 aspect-[16/9] w-[calc(100%+2.5rem)] md:absolute md:inset-0 md:mx-0 md:aspect-auto md:w-full">
+        <img
+          key={bannerUrl}
+          src={bannerUrl}
+          alt=""
+          fetchPriority="high"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith('/backgroundImage.png'))
+              e.currentTarget.src = '/backgroundImage.png';
+          }}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 hidden bg-gradient-to-r from-black via-black/80 to-black/25 md:block" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-black/15 md:to-black/40" />
+      </div>
+      <div className="relative z-10 -mt-4 flex w-full max-w-2xl flex-col items-start gap-3 md:mt-0 md:gap-6 md:pt-24">
         <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
           Featured
         </p>
 
-        <h1 className="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl md:text-7xl">
+        <h1 className="text-[clamp(1.75rem,8vw,2.5rem)] [overflow-wrap:anywhere] font-bold leading-[1.05] tracking-tight sm:text-5xl md:text-7xl">
           {movie?.title || 'Discover Movies'}
         </h1>
 
@@ -82,7 +91,7 @@ const HeroSection = () => {
           )}
         </div>
 
-        <p className="max-w-lg text-sm leading-relaxed text-zinc-300 md:text-base line-clamp-3">
+        <p className="max-w-lg text-sm leading-relaxed text-zinc-300 md:text-base line-clamp-2 md:line-clamp-3">
           {movie?.overview ||
             'Browse the latest releases, pick your seats, and enjoy the show.'}
         </p>
@@ -97,7 +106,7 @@ const HeroSection = () => {
                 navigate('/movies');
               }
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold shadow-lg shadow-primary/25 transition hover:bg-primary-dull active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 sm:px-7 py-3 text-sm font-semibold shadow-lg shadow-primary/25 transition hover:bg-primary-dull active:scale-[0.98]"
           >
             {movie ? 'Book Tickets' : 'Explore Movies'}
             <ArrowRight className="size-4" />
@@ -109,7 +118,7 @@ const HeroSection = () => {
                 navigate('/movies');
                 scrollTo(0, 0);
               }}
-              className="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-medium transition hover:bg-white/10"
+              className="rounded-full border border-white/15 bg-white/5 px-3 sm:px-6 py-3 text-sm font-medium transition hover:bg-white/10"
             >
               All Movies
             </button>
@@ -117,11 +126,12 @@ const HeroSection = () => {
         </div>
 
         {featuredMovies.length > 1 && (
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-1 flex items-center gap-2 md:mt-4">
             {featuredMovies.map((item, index) => (
               <button
                 key={item._id}
                 type="button"
+                aria-current={index === activeIndex}
                 aria-label={`Show ${item.title}`}
                 onClick={() => setActiveIndex(index)}
                 className={`h-1.5 rounded-full transition-all ${
