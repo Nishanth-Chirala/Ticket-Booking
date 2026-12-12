@@ -86,7 +86,12 @@ const Dashboard = () => {
               className="h-60 w-full object-cover"
             />
 
-            <p className="truncate p-3 pb-1 font-medium">{show.movie.title}</p>
+            <p className="truncate p-3 pb-1 font-medium">
+              {show.movie.title}
+              <span className="block whitespace-normal text-xs text-zinc-400">
+                {show.venue}
+              </span>
+            </p>
             <div className="flex items-center justify-between px-3">
               <p className="text-lg font-semibold">
                 {currency} {show.showPrice}
@@ -97,9 +102,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <p className="px-3 pt-2 text-sm text-zinc-500">
-              {dateFormat(show.showDateTime)}
-            </p>
+            <p className="px-3 pt-2 text-sm text-zinc-500">{dateFormat(show.showDateTime)}</p>
           </div>
         ))}
       </div>

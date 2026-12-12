@@ -1,3 +1,4 @@
+import theatres from './routes/theatres.js';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -27,7 +28,7 @@ app.use(
   express.raw({
     type: 'application/json',
   }),
-  stripeWebhooks
+  stripeWebhooks,
 );
 
 app.use(express.json());
@@ -37,6 +38,7 @@ app.get('/', (req, res) => res.send('Server is Live!'));
 app.use('/api/inngest', serve({ client: inngest, functions }));
 app.use('/api/auth', authRouter);
 app.use('/api/admin-requests', adminRequestRouter);
+app.use('/api/theatres', theatres);
 app.use('/api/show', ShowRouter);
 app.use('/api/booking', bookingRouter);
 app.use('/api/admin', adminRouter);
@@ -44,6 +46,4 @@ app.use('/api/user', userRoutes);
 app.use('/api/movies', movieRouter);
 app.use('/api/upload', uploadRouter);
 
-app.listen(port, () =>
-  console.log(`Server listening at http://localhost:${port}`)
-);
+app.listen(port, () => console.log(`Server listening at http://localhost:${port}`));

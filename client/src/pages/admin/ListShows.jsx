@@ -34,7 +34,12 @@ const ListShows = () => {
                   key={index}
                   className="border-t border-primary/15 bg-primary/5 even:bg-primary/10"
                 >
-                  <td className="min-w-45 p-3 pl-5 font-medium">{show.movie.title}</td>
+                  <td className="min-w-45 p-3 pl-5 font-medium">
+                    {show.movie.title}
+                    <span className="block whitespace-normal text-xs text-zinc-400">
+                      {show.venue}
+                    </span>
+                  </td>
                   <td className="p-3 text-zinc-300">{dateFormat(show.showDateTime)}</td>
                   <td className="p-3 text-zinc-300">
                     {Object.keys(show.occupiedSeats ?? {}).length}

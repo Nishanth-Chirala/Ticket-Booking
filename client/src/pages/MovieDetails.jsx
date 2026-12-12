@@ -14,19 +14,14 @@ const MovieDetails = () => {
   const [show, setShow] = useState(null);
   const navigate = useNavigate();
 
-  const {
-    shows,
-    axios,
-    getToken,
-    user,
-    fetchFavoriteMovies,
-    favoriteMovies,
-    image_base_url,
-  } = useAppContext();
+  const { shows, axios, getToken, user, fetchFavoriteMovies, favoriteMovies, image_base_url } =
+    useAppContext();
 
+  const { city } = useAppContext();
+  const theatre = new URLSearchParams(window.location.search).get('theatre');
   const getShow = async () => {
     try {
-      const { data } = await axios.get(`/api/show/${id}`);
+      const { data } = await axios.get(`/api/show/${id}`, { params: { city, theatre } });
 
       if (data.success) {
         setShow(data);
@@ -49,7 +44,7 @@ const MovieDetails = () => {
         },
         {
           headers: { Authorization: `Bearer ${await getToken()}` },
-        }
+        },
       );
 
       if (data.success) {
@@ -101,9 +96,7 @@ const MovieDetails = () => {
           <p className="text-sm text-zinc-300">
             {timeFormat(show.movie.runtime)}
             <span className="mx-2 text-zinc-600">·</span>
-            {(show.movie.genres || [])
-              .map((genre) => genre.name || genre)
-              .join(', ')}
+            {(show.movie.genres || []).map((genre) => genre.name || genre).join(', ')}
             <span className="mx-2 text-zinc-600">·</span>
             {show.movie.release_date?.slice(0, 4)}
           </p>
@@ -168,13 +161,17 @@ const MovieDetails = () => {
         </div>
       </div>
 
-      <DateSelect dateTime={show.dateTime} id={id} />
+      {Object.keys(show.dateTime).length ? (
+        <DateSelect dateTime={show.dateTime} id={id} />
+      ) : (
+        <p id="dateSelect" className="mt-12 text-center">
+          No shows here. Try another city or theatre.
+        </p>
+      )}
 
       <div className="mt-20 mb-8 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-            More
-          </p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">More</p>
           <h2 className="mt-2 text-xl font-semibold md:text-2xl">You May Also Like</h2>
         </div>
       </div>

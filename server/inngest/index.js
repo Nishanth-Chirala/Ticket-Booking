@@ -1,3 +1,9 @@
+const venueLine = (venue) =>
+  venue
+    ? '<p>' +
+      venue.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+      '</p>'
+    : '';
 import { Inngest } from 'inngest';
 import User from '../models/User.js';
 import Booking from '../models/Booking.js';
@@ -17,7 +23,7 @@ const syncMovieStatusesFunction = inngest.createFunction(
     return await step.run('sync-coming-soon-movies', async () => {
       return await syncMovieStatuses();
     });
-  }
+  },
 );
 
 const releaseSeatsAndDeleteBookings = inngest.createFunction(
@@ -48,16 +54,19 @@ const releaseSeatsAndDeleteBookings = inngest.createFunction(
           return;
         }
 
-        booking.bookedSeats.forEach((seat) => {
-          delete show.occupiedSeats[seat];
-        });
+        await Show.updateOne(
+          { _id: show._id },
+          {
+            $unset: Object.fromEntries(
+              booking.bookedSeats.map((seat) => ['occupiedSeats.' + seat, 1]),
+            ),
+          },
+        );
 
-        show.markModified('occupiedSeats');
-        await show.save();
         await Booking.findByIdAndDelete(booking._id);
       }
     });
-  }
+  },
 );
 
 const sendEmailBook = inngest.createFunction(
@@ -88,18 +97,21 @@ const sendEmailBook = inngest.createFunction(
       booking.show.movie.title
     }</strong> is confirmed.</p>
     <p>
-        <strong>Date:</strong> ${new Date(
-          booking.show.showDateTime
-        ).toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata' })}<br/>
-        <strong>Time:</strong> ${new Date(
-          booking.show.showDateTime
-        ).toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata' })}
+        <strong>Date:</strong> ${new Date(booking.show.showDateTime).toLocaleDateString(
+          'en-US',
+          { timeZone: 'Asia/Kolkata' },
+        )}<br/>
+        <strong>Time:</strong> ${new Date(booking.show.showDateTime).toLocaleTimeString(
+          'en-US',
+          { timeZone: 'Asia/Kolkata' },
+        )}
     </p>
+    ${venueLine(booking.show.venue)}
     <p>Enjoy the show! 🍿</p>
     <p>Thanks for booking with us!<br/>- QuickShow Team</p>
 </div>  `,
     });
-  }
+  },
 );
 
 const sendShowReminders = inngest.createFunction(
@@ -140,6 +152,7 @@ const sendShowReminders = inngest.createFunction(
             userEmail: user.email,
             userName: user.name,
             movieTitle: show.movie.title,
+            venue: show.venue,
             showTime: show.showDateTime,
           });
         }
@@ -164,19 +177,18 @@ const sendShowReminders = inngest.createFunction(
     <h2>Hello ${task.userName},</h2>
     <p>This is a quick reminder that your movie:</p>
     <h3 style="color: #F84565;">${task.movieTitle}</h3>
-    <p>is scheduled for <strong>${new Date(task.showTime).toLocaleDateString(
-      'en-US',
-      { timeZone: 'Asia/Kolkata' }
-    )}</strong> at <strong>${new Date(task.showTime).toLocaleTimeString(
-              'en-US',
-              { timeZone: 'Asia/Kolkata' }
-            )}</strong>.</p>
+    <p>is scheduled for <strong>${new Date(task.showTime).toLocaleDateString('en-US', {
+      timeZone: 'Asia/Kolkata',
+    })}</strong> at <strong>${new Date(task.showTime).toLocaleTimeString('en-US', {
+      timeZone: 'Asia/Kolkata',
+    })}</strong>.</p>
     <p>It starts in approximately <strong>8 hours</strong> - make sure you're ready!</p>
     <br/>
+    ${venueLine(task.venue)}
     <p>Enjoy the show!<br/>QuickShow Team</p>
   </div>`,
-          })
-        )
+          }),
+        ),
       );
     });
     const sent = results.filter((r) => r.status === 'fulfilled').length;
@@ -187,7 +199,7 @@ const sendShowReminders = inngest.createFunction(
       failed,
       message: `Sent ${sent} reminder(s), ${failed} Failed`,
     };
-  }
+  },
 );
 
 export const functions = [

@@ -40,9 +40,7 @@ const MyBookings = () => {
       <BlurCircle bottom="0px" left="600px" />
 
       <div className="mb-8">
-        <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-          Account
-        </p>
+        <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">Account</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">My Bookings</h1>
       </div>
 
@@ -77,7 +75,12 @@ const MyBookings = () => {
               />
 
               <div className="flex flex-col p-4 md:p-5">
-                <p className="text-lg font-semibold">{item.show.movie.title}</p>
+                <p className="text-lg font-semibold">
+                  {item.show.movie.title}
+                  <span className="block whitespace-normal text-xs text-zinc-400">
+                    {item.show.venue}
+                  </span>
+                </p>
                 <p className="mt-1 text-sm text-zinc-400">
                   {timeFormat(item.show.movie.runtime)}
                 </p>

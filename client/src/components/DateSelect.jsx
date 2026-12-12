@@ -12,7 +12,7 @@ const DateSelect = ({ dateTime, id }) => {
     if (!selected) {
       return toast('Please Select a Date');
     }
-    navigate(`/movies/${id}/${selected}`);
+    navigate(`/movies/${id}/${selected}${window.location.search}`);
     scrollTo(0, 0);
   };
 
@@ -24,9 +24,7 @@ const DateSelect = ({ dateTime, id }) => {
 
         <div className="w-full">
           <p className="text-lg font-semibold">Choose Date</p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Select a show date to continue booking
-          </p>
+          <p className="mt-1 text-sm text-zinc-400">Select a show date to continue booking</p>
 
           <div className="mt-6 flex items-center gap-4 text-sm md:gap-6">
             <ChevronLeftIcon width={24} className="shrink-0 text-zinc-400" />
@@ -42,9 +40,7 @@ const DateSelect = ({ dateTime, id }) => {
                       : 'border border-primary/40 hover:border-primary hover:bg-primary/10'
                   }`}
                 >
-                  <span className="text-base font-semibold">
-                    {Number(date.split('-')[2])}
-                  </span>
+                  <span className="text-base font-semibold">{Number(date.split('-')[2])}</span>
                   <span className="text-[11px] uppercase opacity-80">
                     {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
                       month: 'short',

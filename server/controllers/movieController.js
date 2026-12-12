@@ -1,3 +1,4 @@
+import Show from '../models/Show.js';
 import Movie from '../models/Movie.js';
 import { syncMovieStatuses } from '../utils/movieStatusUtils.js';
 import { buildMovieDocument } from '../utils/movieUtils.js';
@@ -62,7 +63,7 @@ export const updateMovie = async (req, res) => {
     const movie = await Movie.findOneAndUpdate(
       { _id: req.params.id, createdBy: req.user._id },
       movieData,
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     if (!movie) {
@@ -78,6 +79,13 @@ export const updateMovie = async (req, res) => {
 
 export const deleteMovie = async (req, res) => {
   try {
+    if (await Show.exists({ movie: req.params.id }))
+      return res
+        .status(409)
+        .json({
+          success: false,
+          message: 'Movies with scheduled or historical shows must be retained',
+        });
     const movie = await Movie.findOneAndDelete({
       _id: req.params.id,
       createdBy: req.user._id,

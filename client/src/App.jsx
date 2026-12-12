@@ -1,3 +1,6 @@
+import TheatreManager from './pages/admin/TheatreManager';
+import Theatres from './pages/Theatres';
+import { useAppContext } from './context/AppContext';
 import { Route, Routes, useLocation } from 'react-router-dom';
 
 import Home from './pages/Home';
@@ -22,20 +25,27 @@ import ListBookings from './pages/admin/ListBookings';
 import AdminRequests from './pages/admin/AdminRequests';
 
 const App = () => {
+  const { city } = useAppContext();
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
-  const isAuthPage =
-    location.pathname === '/login' || location.pathname === '/signup';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
 
   return (
     <>
       <Toaster />
       {!isAdminRoute && !isAuthPage && <Navbar />}
       <Routes>
+        <Route path="/theatres" element={<Theatres key={city} />} />
         <Route path="/" element={<Home />} />
         <Route path="/movies" element={<Movies />} />
-        <Route path="/movies/:id" element={<MovieDetails />} />
-        <Route path="/movies/:id/:date" element={<SeatLayout />} />
+        <Route
+          path="/movies/:id"
+          element={<MovieDetails key={city + location.pathname + location.search} />}
+        />
+        <Route
+          path="/movies/:id/:date"
+          element={<SeatLayout key={city + location.pathname + location.search} />}
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route
@@ -63,6 +73,7 @@ const App = () => {
             </ProtectedRoute>
           }
         >
+          <Route path="theatres" element={<TheatreManager />} />
           <Route index element={<Dashboard />} />
           <Route path="add-movies" element={<AddMovies />} />
           <Route path="add-shows" element={<AddShows />} />

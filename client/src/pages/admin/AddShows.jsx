@@ -7,8 +7,24 @@ import toast from 'react-hot-toast';
 import { getZonedDateTimeInputValue } from '../../lib/timezone';
 
 const AddShows = () => {
-  const { axios, getToken, user, image_base_url } = useAppContext();
+  const { axios, token, getToken, user, image_base_url } = useAppContext();
 
+  const [theatres, setTheatres] = useState([]);
+  const [theatreId, setTheatreId] = useState('');
+  const [screen, setScreen] = useState('');
+  const venue = theatres.find((t) => t._id === theatreId);
+  useEffect(() => {
+    axios
+      .get('/api/theatres/mine', { headers: { Authorization: 'Bearer ' + token } })
+      .then(({ data }) => {
+        if (data.success)
+          setTheatres(
+            data.theatres.filter((t) => t.isActive && t.status === 'approved' && t.screenCount),
+          );
+        else toast.error(data.message);
+      })
+      .catch(() => toast.error('Could not load theatres'));
+  }, [axios, token]);
   const currency = import.meta.env.VITE_CURRENCY;
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
@@ -26,7 +42,7 @@ const AddShows = () => {
     const [date, time] = dateTimeInput.split('T');
     if (!date || !time) return;
 
-    if (new Date(dateTimeInput).getTime() < Date.now()) {
+    if (dateTimeInput < minDateTime) {
       return toast.error('Show date and time cannot be in the past');
     }
 
@@ -58,6 +74,8 @@ const AddShows = () => {
       setAddingShow(true);
 
       if (
+        !venue ||
+        !screen ||
         !selectedMovies ||
         Object.keys(dateTimeSelection).length === 0 ||
         !showPrice
@@ -65,15 +83,16 @@ const AddShows = () => {
         return toast('Missing Required Fields');
       }
 
-      const showsInput = Object.entries(dateTimeSelection).flatMap(
-        ([date, times]) =>
-          times.map((time) => ({
-            date,
-            time,
-          }))
+      const showsInput = Object.entries(dateTimeSelection).flatMap(([date, times]) =>
+        times.map((time) => ({
+          date,
+          time,
+        })),
       );
 
       const payload = {
+        theatreId,
+        screen: Number(screen),
         movieId: selectedMovies,
         showsInput,
         showPrice: Number(showPrice),
@@ -93,10 +112,10 @@ const AddShows = () => {
       }
     } catch (error) {
       console.error('Submission Error: ', error);
-      toast.error('An error Occured Please try again');
+      toast.error(error.response?.data?.message || 'Unable to schedule');
+    } finally {
+      setAddingShow(false);
     }
-
-    setAddingShow(false);
   };
   useEffect(() => {
     if (user) {
@@ -121,13 +140,53 @@ const AddShows = () => {
   return (
     <>
       <Title text1="Add" text2="Shows" />
+      <div className="mt-6 flex flex-wrap gap-4">
+        <select
+          aria-label="Theatre"
+          className="max-w-full rounded-lg border border-white/20 bg-zinc-900 p-3"
+          value={theatreId}
+          onChange={(e) => {
+            setTheatreId(e.target.value);
+            setScreen('');
+          }}
+        >
+          <option value="">Select theatre</option>
+          {theatres.map((t) => (
+            <option key={t._id} value={t._id}>
+              {t.name} · {t.city} · {t.address}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Screen"
+          disabled={!venue}
+          className="rounded-lg border border-white/20 bg-zinc-900 p-3"
+          value={screen}
+          onChange={(e) => setScreen(e.target.value)}
+        >
+          <option value="">Select screen</option>
+          {Array.from({ length: venue?.screenCount || 0 }, (_, i) => (
+            <option key={i} value={i + 1}>
+              Screen {i + 1}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!theatres.length && (
+        <p className="mt-3 text-sm text-zinc-400">
+          Add a screen to an approved theatre under Theatres first.
+        </p>
+      )}
+      <p className="mt-3 text-sm text-zinc-400">
+        Times are in IST. Each selected time uses the same price. Submit separately for
+        different prices.
+      </p>
 
       <p className="mt-10 text-lg font-semibold">Now Playing Movies</p>
 
       {nowPlayingMovies.length === 0 ? (
         <p className="mt-4 text-sm text-zinc-400">
-          No now-playing movies are available yet. Add movies from the Movies
-          section first.
+          No now-playing movies are available yet. Add movies from the Movies section first.
         </p>
       ) : (
         <div className="overflow-x-auto pb-4">
@@ -141,7 +200,9 @@ const AddShows = () => {
                 <div
                   key={movie._id}
                   className={`relative max-w-40 cursor-pointer transition ${
-                    selectedMovies === movie._id ? 'opacity-100' : 'opacity-90 hover:opacity-100'
+                    selectedMovies === movie._id
+                      ? 'opacity-100'
+                      : 'opacity-90 hover:opacity-100'
                   }`}
                   onClick={() => setSelectedMovies(movie._id)}
                 >

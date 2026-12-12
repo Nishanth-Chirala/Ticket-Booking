@@ -1,32 +1,10 @@
+import Theatre from '../models/Theatre.js';
+import { active } from '../utils/theatres.js';
 import { inngest } from '../inngest/index.js';
 import Booking from '../models/Booking.js';
 import Show from '../models/Show.js';
 import stripe from 'stripe';
 import mongoose from 'mongoose';
-
-const checkSeatsAvailability = async (showId, selectedSeats) => {
-  try {
-    // Validate if showId is a valid ObjectId
-    if (!mongoose.Types.ObjectId.isValid(showId)) {
-      console.log('Invalid ObjectId:', showId);
-      return false;
-    }
-
-    const showData = await Show.findById(showId);
-    if (!showData) {
-      return false;
-    }
-
-    const occupiedSeats = showData.occupiedSeats;
-
-    const isAnySeatTaken = selectedSeats.some((seat) => occupiedSeats[seat]);
-
-    return !isAnySeatTaken;
-  } catch (error) {
-    console.log(error.message);
-    return false;
-  }
-};
 
 export const createBooking = async (req, res) => {
   try {
@@ -45,30 +23,38 @@ export const createBooking = async (req, res) => {
       });
     }
 
-    const isAvailable = await checkSeatsAvailability(showId, selectedSeats);
-
-    if (!isAvailable) {
-      return res.json({
-        success: false,
-        message: 'Selected Seats are not available',
-      });
-    }
-
+    if (
+      !Array.isArray(selectedSeats) ||
+      !selectedSeats.length ||
+      selectedSeats.length > 5 ||
+      new Set(selectedSeats).size !== selectedSeats.length ||
+      selectedSeats.some((s) => typeof s !== 'string' || !/^[A-J][1-9]$/.test(s))
+    )
+      return res.json({ success: false, message: 'Select up to five valid seats' });
     const showData = await Show.findById(showId).populate('movie');
-
+    if (
+      !showData?.movie ||
+      showData.showDateTime <= new Date() ||
+      (showData.theatre && !(await Theatre.exists({ _id: showData.theatre, ...active })))
+    )
+      return res.json({ success: false, message: 'This show is unavailable' });
+    const paths = selectedSeats.map((s) => 'occupiedSeats.' + s);
+    const reserved = await Show.updateOne(
+      {
+        _id: showId,
+        showDateTime: { $gt: new Date() },
+        ...Object.fromEntries(paths.map((p) => [p, { $exists: false }])),
+      },
+      { $set: Object.fromEntries(paths.map((p) => [p, userId])) },
+    );
+    if (!reserved.modifiedCount)
+      return res.json({ success: false, message: 'Seats unavailable. Please choose again.' });
     const booking = await Booking.create({
       user: userId,
       show: showId,
       amount: showData.showPrice * selectedSeats.length,
       bookedSeats: selectedSeats,
     });
-
-    selectedSeats.forEach((seat) => {
-      showData.occupiedSeats[seat] = userId;
-    });
-
-    showData.markModified('occupiedSeats');
-    await showData.save();
 
     const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -78,6 +64,7 @@ export const createBooking = async (req, res) => {
           currency: 'usd',
           product_data: {
             name: showData.movie.title,
+            ...(showData.venue ? { description: showData.venue } : {}),
           },
           unit_amount: Math.floor(booking.amount * 100),
         },
@@ -117,12 +104,7 @@ export const getOccupiedSeats = async (req, res) => {
   try {
     const { showId } = req.params;
 
-    console.log(
-      'getOccupiedSeats - Received showId:',
-      showId,
-      'Type:',
-      typeof showId
-    );
+    console.log('getOccupiedSeats - Received showId:', showId, 'Type:', typeof showId);
 
     // Validate if showId is a valid ObjectId
     if (!mongoose.Types.ObjectId.isValid(showId)) {
