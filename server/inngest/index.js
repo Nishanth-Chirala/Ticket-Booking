@@ -4,8 +4,21 @@ import Booking from '../models/Booking.js';
 import Show from '../models/Show.js';
 import sendEmail from '../configs/nodeMailer.js';
 import mongoose from 'mongoose';
+import { syncMovieStatuses } from '../utils/movieStatusUtils.js';
 
 export const inngest = new Inngest({ id: 'movie-ticket-booking' });
+
+const syncMovieStatusesFunction = inngest.createFunction(
+  {
+    id: 'sync-movie-statuses',
+  },
+  { cron: '0 * * * *' },
+  async ({ step }) => {
+    return await step.run('sync-coming-soon-movies', async () => {
+      return await syncMovieStatuses();
+    });
+  }
+);
 
 const releaseSeatsAndDeleteBookings = inngest.createFunction(
   {
@@ -93,25 +106,26 @@ const sendShowReminders = inngest.createFunction(
   {
     id: 'send-show-reminders',
   },
-  { cron: '0 */8 * * *' }, // Execute after every 8 Hrs
+  { cron: '*/10 * * * *' },
 
   async ({ step }) => {
     const now = new Date();
 
     const in8Hours = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-    const windowStart = new Date(in8Hours.getTime() - 10 * 60 * 1000);
+    const windowStart = new Date(in8Hours.getTime() - 5 * 60 * 1000);
+    const windowEnd = new Date(in8Hours.getTime() + 5 * 60 * 1000);
 
     // reminder
 
     const reminder = await step.run('prepare-remainder-tasks', async () => {
       const shows = await Show.find({
-        showTime: { $gte: windowStart, $lte: in8Hours },
+        showDateTime: { $gte: windowStart, $lte: windowEnd },
       }).populate('movie');
 
       const tasks = [];
 
       for (const show of shows) {
-        if (!shows.movie || !show.occupiedSeats) continue;
+        if (!show.movie || !show.occupiedSeats) continue;
 
         const usersId = [...new Set(Object.values(show.occupiedSeats))];
 
@@ -126,7 +140,7 @@ const sendShowReminders = inngest.createFunction(
             userEmail: user.email,
             userName: user.name,
             movieTitle: show.movie.title,
-            showTIme: show.showTime,
+            showTime: show.showDateTime,
           });
         }
       }
@@ -176,43 +190,9 @@ const sendShowReminders = inngest.createFunction(
   }
 );
 
-const newShowNotification = inngest.createFunction(
-  {
-    id: 'send-new-show-notification',
-  },
-  { event: 'app/show.added' },
-  async ({ event }) => {
-    const { movieTitle } = event.data;
-    const users = await User.find({});
-
-    for (const user of users) {
-      const userEmail = user.email;
-      const userName = user.name;
-
-      const subject = `🎥 New Show Added: ${movieTitle}`;
-      const body = `<div style="font-family: Arial, sans-serif; padding: 20px;">
-    <h2>Hi ${userName},</h2>
-    <p>We've just added a new show to our library:</p>
-    <h3 style="color: #F84565;">${movieTitle}</h3>
-    <p>Visit our website</p>
-    <br>
-    <p>Thanks,<br/>QuickShow Team</p>
-</div>`;
-      await sendEmail({
-        to: userEmail,
-        subject,
-        body,
-      });
-    }
-    return {
-      message: 'Notification Sent',
-    };
-  }
-);
-
 export const functions = [
+  syncMovieStatusesFunction,
   releaseSeatsAndDeleteBookings,
   sendEmailBook,
   sendShowReminders,
-  newShowNotification,
 ];

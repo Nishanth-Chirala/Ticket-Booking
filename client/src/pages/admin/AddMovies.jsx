@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import Title from '../../components/admin/Title';
 import toast from 'react-hot-toast';
+import { getZonedDateInputValue } from '../../lib/timezone';
 
 const initialForm = {
   title: '',
@@ -203,6 +204,7 @@ const AddMovies = () => {
             <input
               required
               type="date"
+              min={getZonedDateInputValue()}
               value={form.releaseDate}
               onChange={(event) => updateField('releaseDate', event.target.value)}
               className="rounded-xl border border-white/10 bg-surface px-3.5 py-2.5 text-sm outline-none transition focus:border-primary/50"

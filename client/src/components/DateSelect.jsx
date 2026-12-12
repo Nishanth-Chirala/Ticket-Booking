@@ -43,11 +43,12 @@ const DateSelect = ({ dateTime, id }) => {
                   }`}
                 >
                   <span className="text-base font-semibold">
-                    {new Date(date).getDate()}
+                    {Number(date.split('-')[2])}
                   </span>
                   <span className="text-[11px] uppercase opacity-80">
-                    {new Date(date).toLocaleDateString('en-US', {
+                    {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
                       month: 'short',
+                      timeZone: 'UTC',
                     })}
                   </span>
                 </button>

@@ -1,4 +1,5 @@
 import Movie from '../models/Movie.js';
+import { syncMovieStatuses } from '../utils/movieStatusUtils.js';
 import { buildMovieDocument } from '../utils/movieUtils.js';
 
 export const createMovie = async (req, res) => {
@@ -18,6 +19,21 @@ export const createMovie = async (req, res) => {
 export const listMovies = async (req, res) => {
   try {
     const movies = await Movie.find({}).sort({ createdAt: -1 });
+    res.json({ success: true, movies });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const listUpcomingMovies = async (req, res) => {
+  try {
+    await syncMovieStatuses();
+    const movies = await Movie.find({
+      status: 'Coming Soon',
+      release_date: { $exists: true, $ne: '' },
+    }).sort({ release_date: 1 });
+
     res.json({ success: true, movies });
   } catch (error) {
     console.error(error);

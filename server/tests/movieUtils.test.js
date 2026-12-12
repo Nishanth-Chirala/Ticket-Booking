@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMovieDocument } from '../utils/movieUtils.js';
+import { isMovieReleased } from '../utils/movieStatusUtils.js';
+import { getDateKeyInTimeZone, parseZonedDateTime } from '../utils/timezoneUtils.js';
 
 test('buildMovieDocument maps form data into backend-compatible movie fields', () => {
   const payload = {
@@ -38,4 +40,21 @@ test('buildMovieDocument maps form data into backend-compatible movie fields', (
   assert.equal(doc.casts[0].name, 'Kai');
   assert.equal(doc.casts[0].character_name, 'Jules');
   assert.equal(doc.casts[0].profile_path, 'https://example.com/kai.jpg');
+});
+
+test('isMovieReleased considers a movie released on its release date', () => {
+  const now = new Date('2026-08-15T12:00:00.000Z');
+
+  assert.equal(isMovieReleased('2026-08-15', now), true);
+  assert.equal(isMovieReleased('2026-08-16', now), false);
+  assert.equal(isMovieReleased('', now), false);
+});
+
+test('timezone helpers keep release dates and showtimes in Kolkata', () => {
+  const showTime = parseZonedDateTime('2026-08-15T09:30');
+  assert.equal(showTime.toISOString(), '2026-08-15T04:00:00.000Z');
+  assert.equal(
+    getDateKeyInTimeZone(new Date('2026-08-14T20:30:00.000Z')),
+    '2026-08-15'
+  );
 });

@@ -1,11 +1,60 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dummyTrailers } from '../assets/assets';
 import BlurCircle from './BlurCircle';
 import ReactPlayer from 'react-player';
 import { PlayCircleIcon } from 'lucide-react';
+import { useAppContext } from '../context/AppContext';
+
+const getYouTubeId = (url = '') => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes('youtu.be')) {
+      return parsed.pathname.slice(1);
+    }
+    if (parsed.searchParams.get('v')) {
+      return parsed.searchParams.get('v');
+    }
+    const embedMatch = parsed.pathname.match(/\/embed\/([^/?]+)/);
+    return embedMatch?.[1] || '';
+  } catch {
+    return '';
+  }
+};
 
 const TrailersSection = () => {
-  const [currentTrailer, setCurrentTrailer] = useState(dummyTrailers[0]);
+  const { shows, image_base_url } = useAppContext();
+  const trailers = useMemo(() => {
+    const movieTrailers = shows
+      .filter((movie) => movie.trailer_url)
+      .slice(0, 5)
+      .map((movie) => ({
+        title: movie.title,
+        image:
+          getYouTubeId(movie.trailer_url)
+            ? `https://img.youtube.com/vi/${getYouTubeId(movie.trailer_url)}/maxresdefault.jpg`
+            : movie.backdrop_path?.startsWith('http')
+              ? movie.backdrop_path
+              : `${image_base_url}${movie.backdrop_path}`,
+        videoUrl: movie.trailer_url,
+      }));
+
+    if (movieTrailers.length >= 5) return movieTrailers;
+
+    const existingUrls = new Set(movieTrailers.map((trailer) => trailer.videoUrl));
+    const fallbackTrailers = dummyTrailers
+      .filter((trailer) => !existingUrls.has(trailer.videoUrl))
+      .map((trailer) => ({ ...trailer, title: 'Movie Trailer' }));
+
+    return [...movieTrailers, ...fallbackTrailers].slice(0, 5);
+  }, [shows, image_base_url]);
+
+  const [currentTrailer, setCurrentTrailer] = useState(trailers[0]);
+
+  useEffect(() => {
+    setCurrentTrailer(trailers[0]);
+  }, [trailers]);
+
+  if (!currentTrailer) return null;
 
   return (
     <section className="overflow-hidden px-6 py-16 md:px-16 md:py-20 lg:px-24 xl:px-44">
@@ -31,10 +80,10 @@ const TrailersSection = () => {
         </div>
       </div>
 
-      <div className="group mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4 md:gap-5">
-        {dummyTrailers.map((trailer) => (
+      <div className="group mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-5 md:gap-5">
+        {trailers.map((trailer) => (
           <button
-            key={trailer.image}
+            key={`${trailer.title}-${trailer.videoUrl}`}
             type="button"
             className={`relative cursor-pointer overflow-hidden rounded-xl border transition duration-300 ${
               currentTrailer.image === trailer.image
@@ -45,7 +94,7 @@ const TrailersSection = () => {
           >
             <img
               src={trailer.image}
-              alt="Trailer thumbnail"
+              alt={`${trailer.title} trailer thumbnail`}
               className="aspect-video h-full w-full object-cover brightness-75"
             />
             <PlayCircleIcon

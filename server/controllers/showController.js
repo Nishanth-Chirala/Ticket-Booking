@@ -1,9 +1,11 @@
 import Movie from '../models/Movie.js';
 import Show from '../models/Show.js';
-import { inngest } from '../inngest/index.js';
+import { syncMovieStatuses } from '../utils/movieStatusUtils.js';
+import { getDateKeyInTimeZone, parseZonedDateTime } from '../utils/timezoneUtils.js';
 
 export const getNowPlayingMovies = async (req, res) => {
   try {
+    await syncMovieStatuses();
     const movies = await Movie.find({
       status: 'Now Playing',
       createdBy: req.user._id,
@@ -28,6 +30,7 @@ export const addShow = async (req, res) => {
     }
 
     const showsToCreate = [];
+    let hasInvalidDate = false;
 
     showsInput.forEach((show) => {
       const showDate = show.date;
@@ -38,26 +41,38 @@ export const addShow = async (req, res) => {
 
       times.forEach((time) => {
         const dateTimeString = `${showDate}T${time}`;
+        const showDateTime = parseZonedDateTime(dateTimeString);
+        if (
+          Number.isNaN(showDateTime.getTime()) ||
+          showDateTime.getTime() < Date.now()
+        ) {
+          hasInvalidDate = true;
+          return;
+        }
         showsToCreate.push({
           createdBy: req.user._id,
           movie: movieId,
-          showDateTime: new Date(dateTimeString),
+          showDateTime,
           showPrice,
           occupiedSeats: {},
         });
       });
     });
 
-    if (showsToCreate.length > 0) {
-      await Show.insertMany(showsToCreate);
+    if (hasInvalidDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Show date and time cannot be in the past',
+      });
     }
 
-    await inngest.send({
-      name: 'app/show.added',
-      data: {
-        movieTitle: movie.title,
-      },
-    });
+    if (showsToCreate.length > 0) {
+      await Show.insertMany(showsToCreate);
+      await Movie.updateOne(
+        { _id: movieId, createdBy: req.user._id },
+        { $set: { status: 'Now Playing' } }
+      );
+    }
 
     res.json({ success: true, message: 'Show Added Successfully' });
   } catch (error) {
@@ -68,6 +83,7 @@ export const addShow = async (req, res) => {
 
 export const getShows = async (req, res) => {
   try {
+    await syncMovieStatuses();
     const shows = await Show.find({ showDateTime: { $gte: new Date() } })
       .populate('movie')
       .sort({ showDateTime: 1 });
@@ -104,7 +120,7 @@ export const getShow = async (req, res) => {
     const dateTime = {};
 
     shows.forEach((show) => {
-      const date = show.showDateTime.toISOString().split('T')[0];
+      const date = getDateKeyInTimeZone(show.showDateTime);
       if (!dateTime[date]) {
         dateTime[date] = [];
       }

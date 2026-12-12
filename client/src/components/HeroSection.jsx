@@ -41,7 +41,7 @@ const HeroSection = () => {
       .join(' · ') || 'Now Showing';
 
   const year = movie?.release_date
-    ? new Date(movie.release_date).getFullYear()
+    ? movie.release_date.slice(0, 4)
     : null;
 
   return (

@@ -13,12 +13,14 @@ import uploadRouter from './routes/uploadRoutes.js';
 import authRouter from './routes/authRoutes.js';
 import adminRequestRouter from './routes/adminRequestRoutes.js';
 import { stripeWebhooks } from './controllers/stripeWebhooks.js';
+import { syncMovieStatuses } from './utils/movieStatusUtils.js';
 
 const app = express();
 
 const port = process.env.PORT || 3000;
 
 await connectDB();
+await syncMovieStatuses();
 
 app.use(
   '/api/stripe',

@@ -15,6 +15,7 @@ export const AppProvider = ({ children }) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [shows, setShows] = useState([]);
+  const [upcomingMovies, setUpcomingMovies] = useState([]);
   const [favoriteMovies, setFavoriteMovies] = useState([]);
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
@@ -115,6 +116,17 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const fetchUpcomingMovies = async () => {
+    try {
+      const { data } = await axios.get('/api/movies/upcoming');
+      if (data.success) {
+        setUpcomingMovies(data.movies);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const fetchFavoriteMovies = async () => {
     try {
       const { data } = await axios.get('/api/user/favorites', {
@@ -206,6 +218,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     fetchShows();
+    fetchUpcomingMovies();
   }, []);
 
   useEffect(() => {
@@ -236,6 +249,7 @@ export const AppProvider = ({ children }) => {
     isAdmin,
     isOwner,
     shows,
+    upcomingMovies,
     favoriteMovies,
     image_base_url,
     authLoading,

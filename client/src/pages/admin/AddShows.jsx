@@ -5,6 +5,7 @@ import { CheckIcon, DeleteIcon, StarIcon } from 'lucide-react';
 import { KConverter } from '../../lib/KConverter';
 import { useAppContext } from '../../context/AppContext';
 import toast from 'react-hot-toast';
+import { getZonedDateTimeInputValue } from '../../lib/timezone';
 
 const AddShows = () => {
   const { axios, getToken, user, image_base_url } = useAppContext();
@@ -18,12 +19,17 @@ const AddShows = () => {
   const [showPrice, setShowPrice] = useState('');
 
   const [addingShow, setAddingShow] = useState(false);
+  const minDateTime = getZonedDateTimeInputValue();
 
   const handleDateTimeAdd = () => {
     if (!dateTimeInput) return;
 
     const [date, time] = dateTimeInput.split('T');
     if (!date || !time) return;
+
+    if (new Date(dateTimeInput).getTime() < Date.now()) {
+      return toast.error('Show date and time cannot be in the past');
+    }
 
     setDateTimeSelection((prev) => {
       const times = prev[date] || [];
@@ -195,6 +201,7 @@ const AddShows = () => {
         <div className="inline-flex gap-3 rounded-xl border border-white/10 bg-surface p-1 pl-3">
           <input
             type="datetime-local"
+            min={minDateTime}
             value={dateTimeInput}
             onChange={(e) => setDateTimeInput(e.target.value)}
             className="rounded-md bg-transparent outline-none"

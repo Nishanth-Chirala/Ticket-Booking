@@ -105,11 +105,20 @@ const MovieDetails = () => {
               .map((genre) => genre.name || genre)
               .join(', ')}
             <span className="mx-2 text-zinc-600">·</span>
-            {show.movie.release_date.split('-')[0]}
+            {show.movie.release_date?.slice(0, 4)}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-surface-2 px-6 py-3 text-sm font-medium transition hover:bg-white/5 active:scale-[0.98]">
+            <button
+              onClick={() => {
+                if (!show.movie.trailer_url) {
+                  toast.error('Trailer is not available for this movie');
+                  return;
+                }
+                window.open(show.movie.trailer_url, '_blank', 'noopener,noreferrer');
+              }}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-surface-2 px-6 py-3 text-sm font-medium transition hover:bg-white/5 active:scale-[0.98]"
+            >
               <PlayCircleIcon className="size-5" />
               Watch Trailer
             </button>
